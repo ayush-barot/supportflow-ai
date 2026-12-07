@@ -8,7 +8,7 @@ Python 3.11+. Install dependencies with `pip install -r requirements.txt`, then 
 Set ADMIN_EMAIL and ADMIN_PASSWORD (minimum 12 characters) before startup for admin access. Set a stable random JWT_SECRET for durable sessions. SQLite is the default; DATABASE_URL can configure PostgreSQL. Set OPENAI_API_KEY for optional generative AI. Without a key, answers use explicitly labeled FAQ retrieval. Never commit credentials.
 
 ## Development status
-Initial single-business prototype: customer authentication, FAQ retrieval, conversation history, tickets, admin dashboard and analytics. Sample FAQ content is fictional. SQLite workflow tests are included. Live OpenAI, PostgreSQL, browser testing and production deployment remain unverified. Migrations, rate limiting and multi-tenant isolation are planned, not implemented. Not ready for real customer data.
+Initial single-business prototype: customer authentication, FAQ retrieval, conversation history, tickets, admin dashboard and analytics. Sample FAQ content is fictional. SQLite workflow tests are included. Live OpenAI, PostgreSQL, browser testing and production deployment remain unverified. Rate limiting and multi-tenant isolation are planned, not implemented. Not ready for real customer data.
 
 Developed with AI assistance; review and understand the implementation before presenting it.
 
@@ -20,3 +20,8 @@ Install Node.js 22, then run `cd frontend`, `npm install`, `npm run build`, and 
 
 ## Live chat streaming
 The authenticated POST /chat/stream endpoint emits JSON events over SSE (start, delta, reset, done, error). React consumes the response with Fetch and displays incoming text. With a configured OpenAI key, upstream tokens are forwarded as they arrive; without a key, FAQ answers are returned directly. An interrupted upstream stream resets partial text and returns a labeled FAQ fallback. Unknown questions create a support ticket. Completed answers are persisted before the done event. Tests mock provider success and failure; live OpenAI and browser streaming still need verification. The legacy POST /chat endpoint remains available. No multi-turn model context or automatic agent updates yet.
+
+## PostgreSQL and Docker Compose
+Copy .env.example to .env, set POSTGRES_PASSWORD to a long random URL-safe value, and set JWT_SECRET to a random string of at least 32 characters. Set administrator credentials if needed. Run `docker compose up --build` and open http://localhost:8000. PostgreSQL is private to the Compose network and data is persisted in the postgres_data volume. Do not run `docker compose down -v` unless you intend to delete the database. The web port is bound to localhost; a public deployment needs HTTPS and hosting configuration.
+
+Alembic runs at startup when RUN_MIGRATIONS=1; otherwise the prototype uses create_all. The baseline supports a fresh database or adoption of the original matching prototype schema; back up and inspect existing databases first. Destructive baseline downgrade is disabled. Run `alembic upgrade head` with DATABASE_URL exported for manual migrations. CI now includes a disposable PostgreSQL 16 service and tests schema migration, indexes, login, chat/tickets and persistence after application restart. Never point TEST_POSTGRES_URL at a real customer database. Docker runtime and PostgreSQL CI results must be verified before claiming deployment readiness.

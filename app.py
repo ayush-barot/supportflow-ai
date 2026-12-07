@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, String, Text, ForeignKey, select
+from sqlalchemy import create_engine, String, Text, ForeignKey, select, event, Index
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 
 class Base(DeclarativeBase): pass
@@ -23,6 +23,7 @@ class FAQ(Base):
     answer: Mapped[str]=mapped_column(Text)
 class Message(Base):
     __tablename__='messages'
+    __table_args__=(Index('ix_messages_user_id_id','user_id','id'),)
     id: Mapped[int]=mapped_column(primary_key=True)
     user_id: Mapped[int]=mapped_column(ForeignKey('users.id'))
     question: Mapped[str]=mapped_column(Text)
@@ -30,6 +31,7 @@ class Message(Base):
     mode: Mapped[str]=mapped_column(String(30))
 class Ticket(Base):
     __tablename__='tickets'
+    __table_args__=(Index('ix_tickets_user_id_id','user_id','id'),Index('ix_tickets_status','status'))
     id: Mapped[int]=mapped_column(primary_key=True)
     user_id: Mapped[int]=mapped_column(ForeignKey('users.id'))
     subject: Mapped[str]=mapped_column(Text)
@@ -53,9 +55,28 @@ def password_hash(password, salt=None):
 
 def create_app(database=None, secret=None):
     url=database or os.getenv('DATABASE_URL','sqlite:///supportflow.db')
-    engine=create_engine(url,connect_args={'check_same_thread':False} if url.startswith('sqlite') else {})
+    if url.startswith('postgres://'): url='postgresql+psycopg://'+url[len('postgres://'):]
+    if url.startswith('postgresql://'): url='postgresql+psycopg://'+url[len('postgresql://'):]
+    engine=create_engine(url,pool_pre_ping=True,connect_args={'check_same_thread':False} if url.startswith('sqlite') else {})
+    if url.startswith('sqlite'):
+        @event.listens_for(engine,'connect')
+        def enable_foreign_keys(connection, record):
+            cursor=connection.cursor()
+            cursor.execute('PRAGMA foreign_keys=ON')
+            cursor.close()
+    if os.getenv('APP_ENV')=='production' and not (secret or len(os.getenv('JWT_SECRET',''))>=32):
+        raise ValueError('Production requires JWT_SECRET of at least 32 characters')
     key=secret or os.getenv('JWT_SECRET') or secrets.token_urlsafe(48)
-    Base.metadata.create_all(engine)
+    if os.getenv('RUN_MIGRATIONS')=='1':
+        from alembic import command
+        from alembic.config import Config
+        config=Config(str(Path(__file__).parent/'alembic.ini'))
+        config.set_main_option('script_location',str(Path(__file__).parent/'migrations'))
+        with engine.begin() as connection:
+            config.attributes['connection']=connection
+            command.upgrade(config,'head')
+    else:
+        Base.metadata.create_all(engine)
     with Session(engine) as db:
         if not db.scalar(select(FAQ.id).limit(1)):
             db.add_all([FAQ(question='How do I reset my password?',answer='Select Forgot password on the sign-in page and follow the email instructions.'),FAQ(question='What is the refund policy?',answer='For this demo store, contact support within 14 days of purchase to request a refund.'),FAQ(question='How do I track my order?',answer='Open your Orders page and select the tracking link for your order.')]); db.commit()
@@ -86,7 +107,10 @@ def create_app(database=None, secret=None):
     def me(user:User=Depends(current_user)):
         return {'email':user.email,'admin':user.email==os.getenv('ADMIN_EMAIL','').strip().lower()}
     @app.get('/health')
-    def health(): return {'status':'ok'}
+    def health(db:Session=Depends(session)):
+        from sqlalchemy import text
+        db.execute(text('SELECT 1'))
+        return {'status':'ok'}
     @app.post('/auth/register',status_code=201)
     def register(body:Credentials,db:Session=Depends(session)):
         email=body.email.strip().lower()
