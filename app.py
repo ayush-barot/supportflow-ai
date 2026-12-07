@@ -159,5 +159,7 @@ def create_app(database=None, secret=None):
     def worker(): return FileResponse(static/'sw.js',media_type='application/javascript',headers={'Cache-Control':'no-cache','Service-Worker-Allowed':'/'})
     app.mount('/static',StaticFiles(directory=static),name='static')
     @app.get('/',include_in_schema=False)
-    def home(): return FileResponse(static/'index.html')
+    def home():
+        built=static/'web'/'index.html'
+        return FileResponse(built if built.is_file() else static/'index.html')
     return app
