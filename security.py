@@ -38,11 +38,14 @@ class SecurityMiddleware:
             if path.rstrip('/')=='/auth/login': group=('login',10)
             elif path.rstrip('/') in ('/auth/register','/businesses'): group=('register',5)
             elif path.rstrip('/') in ('/chat','/chat/stream'): group=('chat',20)
+            elif path.startswith('/widget/') and path.endswith('/ask'): group=('public-widget',15)
             elif path.rstrip('/')=='/tickets': group=('tickets',20)
         async def secure_send(message):
             if message['type']=='http.response.start':
                 headers=list(message.get('headers',[]))
-                headers.extend([(b'x-content-type-options',b'nosniff'),(b'x-frame-options',b'DENY'),(b'referrer-policy',b'no-referrer'),(b'permissions-policy',b'camera=(), microphone=(), geolocation=()')])
+                headers.extend([(b'x-content-type-options',b'nosniff'),(b'referrer-policy',b'no-referrer'),(b'permissions-policy',b'camera=(), microphone=(), geolocation=()')])
+                if not (method=='GET' and path.startswith('/widget/') and path.count('/')==2):
+                    headers.append((b'x-frame-options',b'DENY'))
                 if not path.startswith('/static/') and path not in ('/manifest.webmanifest','/sw.js'):
                     headers=[(k,v) for k,v in headers if k.lower()!=b'cache-control']
                     headers.append((b'cache-control',b'no-store'))

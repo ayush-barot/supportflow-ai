@@ -26,6 +26,7 @@ class User(Base):
     password: Mapped[str]=mapped_column(String(200))
 class FAQ(Base):
     __tablename__='faqs'
+    is_public: Mapped[bool]=mapped_column(Boolean,default=False)
     business_id: Mapped[int]=mapped_column(ForeignKey('businesses.id'),index=True)
     id: Mapped[int]=mapped_column(primary_key=True)
     question: Mapped[str]=mapped_column(Text)
@@ -50,8 +51,11 @@ class TicketUpdate(BaseModel):
     status: str=Field(pattern='^(open|resolved)$')
     reply: str=Field(max_length=4000)
 class FAQInput(BaseModel):
+    is_public: bool=False
     question: str=Field(min_length=3,max_length=500)
     answer: str=Field(min_length=1,max_length=4000)
+class FAQVisibility(BaseModel):
+    is_public: bool
 class Credentials(BaseModel):
     workspace: str=Field(default='demo',pattern='^[a-z0-9][a-z0-9-]{1,63}$')
     email: str=Field(min_length=3,max_length=254)
@@ -172,10 +176,12 @@ def create_app(database=None, secret=None):
         return {'access_token':jwt.encode({'sub':str(user.id),'exp':datetime.now(timezone.utc)+timedelta(hours=1)},key,algorithm='HS256'),'token_type':'bearer'}
     @app.get('/faqs')
     def faqs(user:User=Depends(current_user),db:Session=Depends(session)):
-        return [{'id':f.id,'question':f.question,'answer':f.answer} for f in db.scalars(select(FAQ).where(FAQ.business_id==user.business_id))]
-    def retrieve(question, db, business_id):
+        return [{'id':f.id,'question':f.question,'answer':f.answer,'is_public':f.is_public} for f in db.scalars(select(FAQ).where(FAQ.business_id==user.business_id))]
+    def retrieve(question, db, business_id, public_only=False):
+        query=select(FAQ).where(FAQ.business_id==business_id)
+        if public_only: query=query.where(FAQ.is_public.is_(True))
         def words(s): return set(re.findall(r'\w+',s.lower()))-{'how','do','i','is','the','a','my','what','can','to','me','you','please','help','with','for','about','and','of','in'}
-        ranked=sorted([(len(words(question)&words(f.question)),f.id,f) for f in db.scalars(select(FAQ).where(FAQ.business_id==business_id))],reverse=True)
+        ranked=sorted([(len(words(question)&words(f.question)),f.id,f) for f in db.scalars(query)],reverse=True)
         return [f for score,_,f in ranked if score>0][:3]
     def save_answer(db, uid, question, answer, mode):
         db.add(Message(user_id=uid,question=question,answer=answer,mode=mode))
@@ -265,7 +271,25 @@ def create_app(database=None, secret=None):
         t.status=body.status; t.reply=body.reply; db.commit(); return ticket_data(t)
     @app.post('/faqs',status_code=201)
     def add_faq(body:FAQInput,user:User=Depends(admin),db:Session=Depends(session)):
-        f=FAQ(business_id=user.business_id,question=body.question,answer=body.answer); db.add(f); db.commit(); return {'id':f.id}
+        f=FAQ(business_id=user.business_id,question=body.question,answer=body.answer,is_public=body.is_public); db.add(f); db.commit(); return {'id':f.id}
+    @app.patch('/faqs/{faq_id}/visibility')
+    def faq_visibility(faq_id:int,body:FAQVisibility,user:User=Depends(admin),db:Session=Depends(session)):
+        faq=db.scalar(select(FAQ).where(FAQ.id==faq_id,FAQ.business_id==user.business_id))
+        if not faq: raise HTTPException(404,'FAQ not found')
+        faq.is_public=body.is_public; db.commit()
+        return {'id':faq.id,'is_public':faq.is_public}
+    @app.get('/widget/{workspace}/config')
+    def widget_config(workspace:str,db:Session=Depends(session)):
+        business=db.scalar(select(Business).where(Business.slug==workspace))
+        if not business: raise HTTPException(404,'Workspace not found')
+        return {'name':business.name,'workspace':business.slug}
+    @app.post('/widget/{workspace}/ask')
+    def widget_ask(workspace:str,body:Query,db:Session=Depends(session)):
+        business=db.scalar(select(Business).where(Business.slug==workspace))
+        if not business: raise HTTPException(404,'Workspace not found')
+        if not body.question.strip(): raise HTTPException(422,'Question cannot be blank')
+        matches=retrieve(body.question,db,business.id,public_only=True)
+        return {'answer':matches[0].answer if matches else 'No public answer found. Open the support portal to contact an agent.','mode':'faq' if matches else 'unresolved'}
     @app.get('/analytics')
     def analytics(user:User=Depends(admin),db:Session=Depends(session)):
         from sqlalchemy import func
@@ -276,6 +300,11 @@ def create_app(database=None, secret=None):
             'resolved_tickets':db.scalar(select(func.count(Ticket.id)).join(User,Ticket.user_id==User.id).where(User.business_id==user.business_id,Ticket.status=='resolved'))}
 
     static=Path(__file__).parent/'static'
+    @app.get('/widget/{workspace}',include_in_schema=False)
+    def widget_page(workspace:str,db:Session=Depends(session)):
+        if not db.scalar(select(Business.id).where(Business.slug==workspace)):
+            raise HTTPException(404,'Workspace not found')
+        return FileResponse(static/'widget.html',headers={'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors *; base-uri 'none'; form-action 'none'"})
     @app.get('/manifest.webmanifest',include_in_schema=False)
     def manifest(): return FileResponse(static/'manifest.webmanifest',media_type='application/manifest+json')
     @app.get('/sw.js',include_in_schema=False)
