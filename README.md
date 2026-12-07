@@ -44,3 +44,6 @@ The signed-in React dashboard polls conversation history, tickets and administra
 - [Interview preparation](docs/interview.md)
 
 The Railway configuration uses the existing Docker image and /health endpoint. The container runs as a non-root user and accepts the hosting PORT environment variable. Set database and authentication secrets in the hosting dashboard. No public service is provisioned by committing this configuration.
+
+## Operational ticket workflow
+Support owners can prioritize tickets, move them through open / in progress / resolved, filter the queue, and exchange persistent messages with customers. A customer follow-up reopens a resolved ticket. Thread access uses the same business and customer ownership checks as tickets. Existing replies are preserved; only new replies are recorded as thread events. This is an owner-operated support inbox, not yet a multi-agent assignment system. Upgrade using RUN_MIGRATIONS=1. The thread is loaded on demand; the ticket list retains automatic polling.

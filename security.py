@@ -39,7 +39,7 @@ class SecurityMiddleware:
             elif path.rstrip('/') in ('/auth/register','/businesses'): group=('register',5)
             elif path.rstrip('/') in ('/chat','/chat/stream'): group=('chat',20)
             elif path.startswith('/widget/') and path.endswith('/ask'): group=('public-widget',15)
-            elif path.rstrip('/')=='/tickets': group=('tickets',20)
+            elif path.rstrip('/')=='/tickets' or (path.startswith('/tickets/') and path.endswith('/thread')): group=('tickets',20)
         async def secure_send(message):
             if message['type']=='http.response.start':
                 headers=list(message.get('headers',[]))
