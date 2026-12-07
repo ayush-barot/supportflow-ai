@@ -20,6 +20,16 @@ jobs:
       - run: pip install pytest-playwright
       - run: python -m playwright install --with-deps chromium
       - run: python -m pytest -q browser_tests --browser chromium
+      - run: docker build -t supportflow-ci .
+      - name: Smoke test container
+        run: |
+          docker run -d --name supportflow-ci -p 127.0.0.1:8766:8000 -e RUN_MIGRATIONS=1 supportflow-ci
+          trap 'docker logs supportflow-ci; docker rm -f supportflow-ci' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8766/health; then exit 0; fi
+            sleep 2
+          done
+          exit 1
   postgres:
     runs-on: ubuntu-latest
     services:

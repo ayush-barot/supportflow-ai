@@ -8,7 +8,7 @@ Python 3.11+. Install dependencies with `pip install -r requirements.txt`, then 
 Set ADMIN_EMAIL and ADMIN_PASSWORD (minimum 12 characters) before startup for admin access. Set a stable random JWT_SECRET for durable sessions. SQLite is the default; DATABASE_URL can configure PostgreSQL. Set OPENAI_API_KEY for optional generative AI. Without a key, answers use explicitly labeled FAQ retrieval. Never commit credentials.
 
 ## Development status
-Multi-workspace prototype: customer authentication, FAQ retrieval, conversation history, tickets, admin dashboard and analytics. Sample FAQ content is fictional. SQLite workflow tests are included. Live OpenAI, PostgreSQL, browser testing and production deployment remain unverified. Basic rate limiting and security headers are implemented; application-level workspace scoping is implemented. Not ready for real customer data.
+Multi-workspace prototype: customer authentication, FAQ retrieval, conversation history, tickets, admin dashboard and analytics. Sample FAQ content is fictional. SQLite workflow tests are included. PostgreSQL integration and workspace isolation have passed CI in earlier revisions. Live OpenAI, latest browser tests and production deployment require verification. Basic rate limiting and security headers are implemented; application-level workspace scoping is implemented. Not ready for real customer data.
 
 Developed with AI assistance; review and understand the implementation before presenting it.
 
@@ -37,3 +37,10 @@ Administrators can explicitly publish FAQs from the knowledge base and copy the 
 
 ## Automatic updates and browser verification
 The signed-in React dashboard polls conversation history, tickets and administrator metrics every eight seconds while the tab is visible and no foreground operation is running. Polling is cancelled on logout or foreground operations, and failures show a retry status. This is polling, not server push. The chat scrolls to its newest content. CI now runs a Chromium Playwright workflow against a disposable SQLite server, covering customer registration, FAQ chat, escalation, administrator resolution, automatic customer updates, published widget answers and mobile viewport overflow. To run it after building the frontend, install pytest-playwright and Chromium with `python -m playwright install chromium`, then execute `python -m pytest -q browser_tests --browser chromium`. Live AI, cross-browser compatibility and PWA installation remain separate verification tasks.
+
+## Documentation and deployment
+- [Architecture and API map](docs/architecture.md)
+- [Railway deployment and release checklist](docs/deployment.md)
+- [Interview preparation](docs/interview.md)
+
+The Railway configuration uses the existing Docker image and /health endpoint. The container runs as a non-root user and accepts the hosting PORT environment variable. Set database and authentication secrets in the hosting dashboard. No public service is provisioned by committing this configuration.
