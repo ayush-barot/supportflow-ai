@@ -1,6 +1,7 @@
 import os, re, secrets, hashlib, hmac, json
 from datetime import datetime, timedelta, timezone
 import jwt, httpx
+from security import SecurityMiddleware
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -90,7 +91,8 @@ def create_app(database=None, secret=None):
                 raise ValueError('Admin account already exists with a different password')
             if not existing:
                 db.add(User(email=admin_email,password=password_hash(admin_password))); db.commit()
-    app=FastAPI(title='SupportFlow AI',version='0.2.0')
+    app=FastAPI(title='SupportFlow AI',version='0.4.0')
+    app.add_middleware(SecurityMiddleware,production=os.getenv('APP_ENV')=='production')
     def session():
         with Session(engine) as db: yield db
     def current_user(auth:HTTPAuthorizationCredentials=Depends(HTTPBearer()),db:Session=Depends(session)):
@@ -125,7 +127,9 @@ def create_app(database=None, secret=None):
     @app.post('/auth/login')
     def login(body:Credentials,db:Session=Depends(session)):
         user=db.scalar(select(User).where(User.email==body.email.strip().lower()))
-        if not user or not hmac.compare_digest(user.password,password_hash(body.password,user.password.split(':')[0])): raise HTTPException(401,'Invalid credentials')
+        stored=user.password if user else '00000000000000000000000000000000:'+('0'*64)
+        valid=hmac.compare_digest(stored,password_hash(body.password,stored.split(':')[0]))
+        if not user or not valid: raise HTTPException(401,'Invalid credentials')
         return {'access_token':jwt.encode({'sub':str(user.id),'exp':datetime.now(timezone.utc)+timedelta(hours=1)},key,algorithm='HS256'),'token_type':'bearer'}
     @app.get('/faqs')
     def faqs(db:Session=Depends(session)):

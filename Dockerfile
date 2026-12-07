@@ -6,7 +6,7 @@ FROM python:3.11-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py main.py alembic.ini ./
+COPY app.py main.py security.py alembic.ini ./
 COPY migrations ./migrations
 COPY static ./static
 COPY --from=frontend /build/static/web ./static/web
