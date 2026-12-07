@@ -153,6 +153,10 @@ def create_app(database=None, secret=None):
         from sqlalchemy import func
         return {'customers':db.scalar(select(func.count(User.id)).where(User.email!=os.getenv('ADMIN_EMAIL','').strip().lower())), 'messages':db.scalar(select(func.count(Message.id))), 'open_tickets':db.scalar(select(func.count(Ticket.id)).where(Ticket.status=='open')), 'resolved_tickets':db.scalar(select(func.count(Ticket.id)).where(Ticket.status=='resolved'))}
     static=Path(__file__).parent/'static'
+    @app.get('/manifest.webmanifest',include_in_schema=False)
+    def manifest(): return FileResponse(static/'manifest.webmanifest',media_type='application/manifest+json')
+    @app.get('/sw.js',include_in_schema=False)
+    def worker(): return FileResponse(static/'sw.js',media_type='application/javascript',headers={'Cache-Control':'no-cache','Service-Worker-Allowed':'/'})
     app.mount('/static',StaticFiles(directory=static),name='static')
     @app.get('/',include_in_schema=False)
     def home(): return FileResponse(static/'index.html')

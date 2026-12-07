@@ -8,6 +8,9 @@ Python 3.11+. Install dependencies with `pip install -r requirements.txt`, then 
 Set ADMIN_EMAIL and ADMIN_PASSWORD (minimum 12 characters) before startup for admin access. Set a stable random JWT_SECRET for durable sessions. SQLite is the default; DATABASE_URL can configure PostgreSQL. Set OPENAI_API_KEY for optional generative AI. Without a key, answers use explicitly labeled FAQ retrieval. Never commit credentials.
 
 ## Development status
-Initial single-business prototype: customer authentication, FAQ retrieval, conversation history, tickets, admin dashboard and analytics. Sample FAQ content is fictional. SQLite workflow tests are included. Live OpenAI, PostgreSQL, browser testing and production deployment remain unverified. React, PWA, streaming, migrations, rate limiting and multi-tenant isolation are planned, not implemented. Not ready for real customer data.
+Initial single-business prototype: customer authentication, FAQ retrieval, conversation history, tickets, admin dashboard and analytics. Sample FAQ content is fictional. SQLite workflow tests are included. Live OpenAI, PostgreSQL, browser testing and production deployment remain unverified. React, streaming, migrations, rate limiting and multi-tenant isolation are planned, not implemented. Not ready for real customer data.
 
 Developed with AI assistance; review and understand the implementation before presenting it.
+
+## PWA foundation
+The responsive web interface includes a manifest, app icon, root-scoped service worker, and offline fallback page. Installability depends on browser support and HTTPS (localhost also works). Authentication and customer APIs require connectivity and are not cached by the service worker. Actual installation and offline behavior still require browser verification. The existing plain JavaScript frontend is retained for this milestone; React migration is planned.
