@@ -21,7 +21,7 @@ def verify_database(url, monkeypatch):
         assert len(c.get('/tickets',headers=h).json())==1
     engine=create_engine(url)
     with engine.connect() as conn:
-        assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar()=='0001'
+        assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar()=='0002'
         assert 'ix_messages_user_id_id' in {i['name'] for i in inspect(conn).get_indexes('messages')}
     engine.dispose()
 

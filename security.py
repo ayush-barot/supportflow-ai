@@ -36,7 +36,7 @@ class SecurityMiddleware:
         group=None
         if method=='POST':
             if path.rstrip('/')=='/auth/login': group=('login',10)
-            elif path.rstrip('/')=='/auth/register': group=('register',5)
+            elif path.rstrip('/') in ('/auth/register','/businesses'): group=('register',5)
             elif path.rstrip('/') in ('/chat','/chat/stream'): group=('chat',20)
             elif path.rstrip('/')=='/tickets': group=('tickets',20)
         async def secure_send(message):
