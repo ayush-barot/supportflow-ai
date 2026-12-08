@@ -28,6 +28,7 @@ def server(tmp_path_factory):
 
 def sign_in(page,server,email,password,register=False):
     page.goto(server)
+    if register: page.get_by_role('button',name='Create new account',exact=True).click()
     page.get_by_label('Email',exact=True).fill(email)
     page.get_by_label('Password',exact=True).fill(password)
     page.get_by_role('button',name='Create account' if register else 'Sign in',exact=True).click()

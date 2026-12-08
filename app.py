@@ -72,6 +72,10 @@ class Credentials(BaseModel):
     workspace: str=Field(default='demo',pattern='^[a-z0-9][a-z0-9-]{1,63}$')
     email: str=Field(min_length=3,max_length=254)
     password: str=Field(min_length=8,max_length=128)
+class LoginInput(BaseModel):
+    email: str=Field(min_length=3,max_length=254)
+    password: str=Field(min_length=1,max_length=128)
+    workspace: str|None=Field(default=None,pattern='^[a-z0-9][a-z0-9-]{1,63}$')
 class BusinessInput(Credentials):
     name: str=Field(min_length=2,max_length=120)
     password: str=Field(min_length=12,max_length=128)
@@ -180,8 +184,11 @@ def create_app(database=None, secret=None):
         except IntegrityError: db.rollback(); raise HTTPException(409,'Email already registered')
         return {'email':email}
     @app.post('/auth/login')
-    def login(body:Credentials,db:Session=Depends(session)):
-        user=db.scalar(select(User).join(Business,User.business_id==Business.id).where(User.email==body.email.strip().lower(),Business.slug==body.workspace))
+    def login(body:LoginInput,db:Session=Depends(session)):
+        query=select(User).where(User.email==body.email.strip().lower())
+        if body.workspace is not None:
+            query=query.join(Business,User.business_id==Business.id).where(Business.slug==body.workspace)
+        user=db.scalar(query)
         stored=user.password if user else '00000000000000000000000000000000:'+('0'*64)
         valid=hmac.compare_digest(stored,password_hash(body.password,stored.split(':')[0]))
         if not user or not valid: raise HTTPException(401,'Invalid credentials')

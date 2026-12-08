@@ -50,3 +50,6 @@ Support owners can prioritize tickets, move them through open / in progress / re
 
 ## Messenger experience
 The signed-in chat now includes workspace branding, FAQ suggestions, keyboard sending, a streaming preparation state, visible error recovery guidance and direct ticket navigation. The public widget offers only published FAQ suggestions, a loading state, and an authenticated support portal link for escalation. No anonymous ticket creation or actual order tracking is implied by this UI. The public widget remains FAQ-based; live AI requires an authorized API key.
+
+## Simplified sign-in
+The main website now uses email and password only. Existing accounts are resolved by globally unique email; their existing workspace and role are preserved. New accounts join the demo workspace by default, or the workspace provided in a support portal link. Explicit workspace login remains supported for API clients. Business creation remains available through the API; it is no longer part of the login form. No database migration is required.
