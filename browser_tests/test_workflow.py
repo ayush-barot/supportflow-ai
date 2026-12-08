@@ -86,3 +86,21 @@ def test_login_error_visible(browser,server):
         page.get_by_role('button',name='Create account',exact=True).click()
         expect(page.get_by_role('heading',name='Overview',exact=True)).to_be_visible(timeout=15000)
     finally: page.close()
+
+
+def test_gmail_username_shortcut(browser,server):
+    page=browser.new_page()
+    try:
+        page.goto(server)
+        page.get_by_role('button',name='Create new account',exact=True).click()
+        page.get_by_label('Email',exact=True).fill('supportflow.test.demo')
+        page.get_by_label('Password',exact=True).fill('demo-password-123')
+        page.get_by_role('button',name='Create account',exact=True).click()
+        expect(page.get_by_role('heading',name='Overview',exact=True)).to_be_visible(timeout=15000)
+        expect(page.get_by_text('supportflow.test.demo@gmail.com',exact=True)).to_be_visible()
+        page.get_by_role('button',name='Sign out').click()
+        page.get_by_label('Email',exact=True).fill('supportflow.test.demo')
+        page.get_by_label('Password',exact=True).fill('demo-password-123')
+        page.get_by_role('button',name='Sign in',exact=True).click()
+        expect(page.get_by_role('heading',name='Overview',exact=True)).to_be_visible(timeout=15000)
+    finally: page.close()
