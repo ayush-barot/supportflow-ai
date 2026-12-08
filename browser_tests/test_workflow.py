@@ -39,7 +39,7 @@ def test_customer_admin_widget(browser,server):
     admin=browser.new_page()
     try:
         sign_in(customer,server,'browser-customer@example.com','browser-customer-password',True)
-        customer.get_by_role('button',name='Conversations').click()
+        customer.get_by_role('button',name='Start a conversation',exact=True).click()
         customer.get_by_label('Ask support').fill('refund policy')
         customer.get_by_role('button',name='Send message').click()
         expect(customer.get_by_text('For this demo store, contact support',exact=False)).to_be_visible(timeout=15000)
