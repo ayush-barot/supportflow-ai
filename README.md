@@ -47,3 +47,6 @@ The Railway configuration uses the existing Docker image and /health endpoint. T
 
 ## Operational ticket workflow
 Support owners can prioritize tickets, move them through open / in progress / resolved, filter the queue, and exchange persistent messages with customers. A customer follow-up reopens a resolved ticket. Thread access uses the same business and customer ownership checks as tickets. Existing replies are preserved; only new replies are recorded as thread events. This is an owner-operated support inbox, not yet a multi-agent assignment system. Upgrade using RUN_MIGRATIONS=1. The thread is loaded on demand; the ticket list retains automatic polling.
+
+## Messenger experience
+The signed-in chat now includes workspace branding, FAQ suggestions, keyboard sending, a streaming preparation state, visible error recovery guidance and direct ticket navigation. The public widget offers only published FAQ suggestions, a loading state, and an authenticated support portal link for escalation. No anonymous ticket creation or actual order tracking is implied by this UI. The public widget remains FAQ-based; live AI requires an authorized API key.

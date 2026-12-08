@@ -332,7 +332,7 @@ def create_app(database=None, secret=None):
     def widget_config(workspace:str,db:Session=Depends(session)):
         business=db.scalar(select(Business).where(Business.slug==workspace))
         if not business: raise HTTPException(404,'Workspace not found')
-        return {'name':business.name,'workspace':business.slug}
+        return {'name':business.name,'workspace':business.slug,'suggestions':list(db.scalars(select(FAQ.question).where(FAQ.business_id==business.id,FAQ.is_public.is_(True)).order_by(FAQ.id).limit(4)))}
     @app.post('/widget/{workspace}/ask')
     def widget_ask(workspace:str,body:Query,db:Session=Depends(session)):
         business=db.scalar(select(Business).where(Business.slug==workspace))
