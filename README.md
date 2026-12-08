@@ -8,6 +8,26 @@ A deployed customer-support portfolio MVP built with Python, FastAPI, React, Typ
 
 The demo runs on Render with a Neon PostgreSQL database. Free hosting may take a minute or longer to wake up. Use fictional information only. Do not use real customer data or reuse passwords.
 
+## Application Screenshots
+
+### Admin Dashboard
+
+Overview of customer activity, support tickets and ticket resolution metrics.
+
+![SupportFlow AI admin dashboard](docs/SupportFlow_01_Admin_Dashboard.png)
+
+### Chatbot Conversations
+
+Knowledge-base answers and escalation to human support for unmatched questions.
+
+![SupportFlow AI chatbot conversations](docs/SupportFlow_02_Chatbot_Conversations.png)
+
+### Resolved Support Ticket
+
+Example of a high-priority demo ticket with customer follow-up, support replies and resolution.
+
+![SupportFlow AI resolved ticket](docs/SupportFlow_03_Resolved_Ticket.png)
+
 ## Try the demo
 
 1. Create a customer account using an email and a unique demo password (at least eight characters). A Gmail username alone is supported in the latest tested source; other email domains require the full address.
