@@ -71,3 +71,18 @@ def test_customer_admin_widget(browser,server):
         assert customer.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     finally:
         customer.close(); admin.close()
+
+
+def test_login_error_visible(browser,server):
+    page=browser.new_page(viewport={'width':390,'height':844})
+    try:
+        page.goto(server)
+        page.get_by_label('Email',exact=True).fill('missing@example.com')
+        page.get_by_label('Password',exact=True).fill('incorrect-password')
+        page.get_by_role('button',name='Sign in',exact=True).click()
+        expect(page.get_by_role('alert')).to_have_text('Invalid credentials',timeout=15000)
+        page.get_by_role('button',name='Create new account').click()
+        page.get_by_label('Password',exact=True).fill('new-password-123')
+        page.get_by_role('button',name='Create account',exact=True).click()
+        expect(page.get_by_role('heading',name='Overview',exact=True)).to_be_visible(timeout=15000)
+    finally: page.close()
